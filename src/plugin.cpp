@@ -20,6 +20,7 @@ static void logf(const char* fmt, ...) {
 }
 
 struct Config {
+    float lockByClass[23];
     float range, lock, gamma, pedalDead, pedalAdz, steerAdz;
     bool ffb; logic::FfbCfg f; int button[25]; int pov[4];
 };
@@ -32,6 +33,11 @@ static Config load() {
     Config c{};
     c.range = num(L"Steering", L"WheelRange", 900, 90, 1080);
     c.lock = num(L"Steering", L"FullLockAt", 480, 90, 1080);
+    // Vehicle classes as numbered by the game, grouped into the names used in the ini.
+    static const wchar_t* group[23] = { L"Cars", L"Cars", L"SUVs", L"Cars", L"Muscle", L"Classics", L"Sports", L"Super",
+        L"Motorcycles", L"OffRoad", L"Trucks", L"Trucks", L"Vans", nullptr, nullptr, nullptr, nullptr, L"Trucks",
+        L"Emergency", L"Trucks", L"Trucks", nullptr, L"Super" };
+    for (int i = 0; i < 23; ++i) c.lockByClass[i] = group[i] ? num(L"FullLockByType", group[i], c.lock, 90, 1080) : c.lock;
     c.gamma = num(L"Steering", L"Curve", 1, .3f, 3);
     c.steerAdz = num(L"Steering", L"SkipGameDeadzone", 0, 0, .4f);
     c.pedalDead = num(L"Pedals", L"Deadzone", .03f, 0, .3f);
@@ -46,6 +52,12 @@ static Config load() {
     const wchar_t* d[] = { L"DpadUp", L"DpadRight", L"DpadDown", L"DpadLeft" };
     for (int i = 0; i < 4; ++i) c.pov[i] = (int)num(L"Buttons", d[i], -1, -1, 360);
     return c;
+}
+
+static ULONGLONG iniTime() {
+    WIN32_FILE_ATTRIBUTE_DATA d{};
+    if (!GetFileAttributesExW(sibling(L".ini").c_str(), GetFileExInfoStandard, &d)) return 0;
+    return ((ULONGLONG)d.ftLastWriteTime.dwHighDateTime << 32) | d.ftLastWriteTime.dwLowDateTime;
 }
 
 static HWND gameWindow() {
@@ -65,13 +77,19 @@ static void ScriptMain() {
     static Wheel wheel;            // static: this script may be stopped without unwinding
     Config cfg = load();
     logic::Pedal gas, brake;
-    ULONGLONG retry = 0, sent = 0;
+    ULONGLONG retry = 0, sent = 0, checked = 0, ini = iniTime();
+    float lock = cfg.lock;
     float pvx = 0, pvy = 0, pvz = 0, jolt = 0;
     int lastVeh = 0; HRESULT told = S_OK;
     logf("G29Wheel started, game version id %d", (int)getGameVersion());
 
     for (;; WAIT(0)) {
         const ULONGLONG now = GetTickCount64();
+        if (now - checked > 1000) {            // pick up ini changes while playing
+            checked = now;
+            const ULONGLONG t = iniTime();
+            if (t && t != ini) { ini = t; cfg = load(); lastVeh = 0; logf("Settings reloaded"); }
+        }
         if (!wheel.connected()) {
             if (now < retry) continue;
             retry = now + 3000;
@@ -103,7 +121,11 @@ static void ScriptMain() {
             continue;
         }
 
-        press(ControlVehicleMoveLeftRight, logic::antiDead(logic::steer(s.lX, cfg.range, cfg.lock, cfg.gamma), cfg.steerAdz));
+        if (veh != lastVeh) {
+            const int cls = VEHICLE::GET_VEHICLE_CLASS(veh);
+            lock = cls >= 0 && cls < 23 ? cfg.lockByClass[cls] : cfg.lock;
+        }
+        press(ControlVehicleMoveLeftRight, logic::antiDead(logic::steer(s.lX, cfg.range, lock, cfg.gamma), cfg.steerAdz));
         if (g > 0) press(ControlVehicleAccelerate, logic::antiDead(g, cfg.pedalAdz));
         if (b > 0) press(ControlVehicleBrake, logic::antiDead(b, cfg.pedalAdz));
         for (int i = 0; i < 25; ++i) if (s.rgbButtons[i] & 0x80) press(cfg.button[i]);
@@ -117,7 +139,7 @@ static void ScriptMain() {
         lastVeh = veh; pvx = v.x; pvy = v.y; pvz = v.z;
         if (now - sent >= 15) {
             sent = now;
-            wheel.apply(logic::force(v.x, v.y, jolt, ENTITY::IS_ENTITY_IN_AIR(veh) != 0, cfg.range, cfg.lock, cfg.f));
+            wheel.apply(logic::force(v.x, v.y, jolt, ENTITY::IS_ENTITY_IN_AIR(veh) != 0, cfg.range, lock, cfg.f));
             jolt = jolt < .02f ? 0.f : jolt * .85f;
         }
     }

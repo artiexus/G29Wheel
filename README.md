@@ -4,7 +4,9 @@ Logitech G29 steering wheel support, with force feedback, for **GTA V Enhanced**
 
 - Steering, gas and brake in cars, bikes and quads
 - Force feedback: heavier with speed, pulls into slides, light in the air, shakes on impacts
-- Buttons, sensitivity and force strength set in `G29Wheel.ini`
+- Steering sensitivity set per type of vehicle, from motorcycles to trucks
+- Skips the game's thumbstick deadzone, so small wheel movements count
+- Buttons, sensitivity and force strength set in `G29Wheel.ini`, which reloads while you play
 
 No clutch or manual shifting. Other wheels are not supported.
 
@@ -34,6 +36,17 @@ This makes `build\G29Wheel.asi`, and `build\test.exe`, which checks the maths an
 
 If the wheel does nothing, look at `G29Wheel.log` in the game folder.
 
+## Tuning
+
+Edit `G29Wheel.ini` in the game folder while playing and save. Changes apply about a second after you return to the game.
+
+| Problem | Setting |
+|---|---|
+| Too much or too little turning | `[FullLockByType]`: lower = more sensitive |
+| Small movements do nothing | Raise `SkipGameDeadzone` under `[Steering]` |
+| Car darts left and right on straights | Lower `SkipGameDeadzone` under `[Steering]` |
+| Wheel too heavy or too loose | `Centering` and `MaxForce` |
+
 ## Default buttons
 
 | Button | Action |
@@ -46,7 +59,6 @@ If the wheel does nothing, look at `G29Wheel.log` in the game folder.
 | Options | Change camera |
 | R3 | Cinematic camera |
 | D-pad up / down | Phone / switch character |
-
 
 ---
 MIT license. Written with Claude Code. Not affiliated with Rockstar Games or Logitech.
