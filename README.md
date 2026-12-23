@@ -12,6 +12,10 @@ No clutch or manual shifting. Other wheels are not supported.
 
 > **Story mode only.** Script mods need BattlEye turned off. Remove the mod files before playing GTA Online, or you risk a ban.
 
+## Download
+
+Get `G29Wheel.zip` from the [latest release](https://github.com/artiexus/G29Wheel/releases/latest), then follow [Install](#install). You also need ScriptHookV.
+
 ## Requirements
 
 - GTA V Enhanced. Used on build 1.0.1158.16 with ScriptHookV v3889.0/1158.13
@@ -20,7 +24,7 @@ No clutch or manual shifting. Other wheels are not supported.
 
 ## Build
 
-You need Visual Studio Build Tools 2022 with C++ and the ScriptHookV SDK (from the page above).
+Only needed if you want to compile it yourself. You need Visual Studio Build Tools 2022 with C++ and the ScriptHookV SDK (from the page above).
 
 ```
 build.bat C:\path\to\ScriptHookV_SDK
